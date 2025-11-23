@@ -1,16 +1,22 @@
-package software.ulpgc.kata2.io;
+package software.ulpgc.kata3.io;
 
-import software.ulpgc.kata2.model.Movie;
+import software.ulpgc.kata3.model.Movie;
 
 import java.io.*;
-import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLConnection;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.zip.GZIPInputStream;
 
 public class RemoteMovieLoader implements MovieLoader {
+    private final Function<String, Movie> deserializer;
+
+    public RemoteMovieLoader(Function<String, Movie> deserializer) {
+        this.deserializer = deserializer;
+    }
+
     @Override
     public List<Movie> loadAll() {
         try {
@@ -36,16 +42,19 @@ public class RemoteMovieLoader implements MovieLoader {
 
     private List<Movie> loadFrom(BufferedReader reader) throws IOException {
         List<Movie> movies = new ArrayList<>();
-        MovieParser parser = new TsvMovieParser();
 
         reader.readLine();
         while (true) {
             String line = reader.readLine();
             if (line == null) break;
-            movies.add(parser.parse(line));
+            movies.add(toMovie(line));
         }
 
         return movies;
+    }
+
+    private Movie toMovie(String line) {
+        return deserializer.apply(line);
     }
 
     private BufferedReader toReader(InputStream is) {
